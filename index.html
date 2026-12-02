@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario de adviento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{
+  --noche:#0c231c;       /* verde muy oscuro de fondo */
+  --pino:#1d5a43;
+  --vino:#5a1218;
+  --luz:#f0c27a;         /* dorado suave para textos */
+  --rojo:#b3202a;
+  --champan:#ecd09a;
+  --papel:#fbf1de;
+  --tinta:#3b1a18;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{
+  min-height:100vh;min-height:100dvh;
+  color:var(--papel);
+  font-family:"Cormorant Garamond",Georgia,serif;
+  font-size:20px;
+  background:
+    radial-gradient(ellipse at 50% -10%, var(--pino) 0%, transparent 60%),
+    radial-gradient(ellipse at 95% 110%, var(--vino) 0%, transparent 55%),
+    var(--noche);
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+/* copos / destellos dorados que caen */
+.petalos{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.petalos span{
+  position:absolute;top:-30px;border-radius:50%;
+  opacity:.6;
+  animation:caer linear infinite;
+}
+@keyframes caer{
+  from{transform:translateY(-30px) translateX(0)}
+  to{transform:translateY(110vh) translateX(40px)}
+}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 16px 56px}
+header{text-align:center;padding:24px 0 20px}
+h1{
+  font-family:"Pinyon Script",cursive;
+  font-weight:400;
+  font-size:clamp(44px,12vw,72px);
+  line-height:1.05;
+  margin:0;
+  color:var(--champan);
+  text-shadow:0 2px 24px rgba(240,194,122,.35);
+}
+.para{margin:10px 0 0;font-style:italic;font-size:1.25em;color:var(--luz)}
+.hoy{margin:18px 0 0;font-size:1em;color:var(--papel);opacity:.85;min-height:1.4em}
+
+/* ---------- Rejilla desordenada ---------- */
+.rejilla{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;
+  gap:clamp(14px,3.4vw,26px);
+  margin:34px 0 0;padding:0 0 10px;list-style:none;
+}
+.rejilla li{
+  flex:0 0 auto;
+  width:var(--w);
+  container-type:inline-size;
+  transform:translateY(var(--y)) rotate(var(--r));
+}
+.puerta{
+  position:relative;width:100%;aspect-ratio:var(--ar);
+  border:1px solid rgba(236,208,154,.55);
+  border-radius:6px;
+  background:linear-gradient(160deg,var(--a),var(--b));
+  color:var(--champan);
+  font:inherit;cursor:pointer;padding:0;
+  box-shadow:0 8px 18px rgba(0,0,0,.4);
+  overflow:hidden;
+  transition:transform .2s ease;
+}
+.puerta.arco{border-radius:60px 60px 6px 6px}
+.puerta::before{ /* solapa del sobre */
+  content:"";position:absolute;left:0;right:0;top:0;height:58%;
+  background:linear-gradient(180deg,var(--fa),var(--fb));
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  transform-origin:top;
+  transition:transform .5s ease;
+}
+.sello{
+  position:absolute;left:50%;top:46%;
+  transform:translate(-50%,-50%);
+  width:clamp(26px,8vw,40px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,var(--s1),var(--s2));
+  display:grid;place-items:center;
+  font-weight:600;font-size:clamp(14px,4vw,20px);
+  color:var(--st);
+  box-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+@container (min-width:1px){
+  .sello{width:clamp(28px,26cqw,64px);font-size:clamp(14px,11cqw,30px)}
+  .puerta.abierta .sello{font-size:clamp(18px,15cqw,40px)}
+}
+.puerta:not([aria-disabled="true"]):hover{transform:translateY(-3px)}
+.puerta:focus-visible{outline:3px solid var(--champan);outline-offset:3px}
+.puerta[aria-disabled="true"]{
+  cursor:not-allowed;filter:saturate(.4) brightness(.72);
+}
+.puerta.hoy-es{border-color:var(--champan);box-shadow:0 0 0 2px rgba(236,208,154,.45),0 6px 24px rgba(240,194,122,.5)}
+.puerta.abierta{
+  background:linear-gradient(160deg,#fff7e6,#f1ddb6);
+  border-color:var(--tono);
+  box-shadow:inset 0 0 0 3px var(--tono),0 8px 18px rgba(0,0,0,.4);
+}
+.puerta.abierta::before{transform:scaleY(-1) translateY(-4%)}
+.puerta.abierta .sello{background:none;box-shadow:none;color:var(--tono);font-size:clamp(18px,5vw,26px)}
+.sacudir{animation:sacudir .4s}
+@keyframes sacudir{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* temas de color de cada puerta */
+.t-rojo{--a:#c8312f;--b:#8c1620;--fa:#df4a44;--fb:#a82029;--s1:#f3cf7a;--s2:#c98f2b;--st:#5a1118;--tono:#b3202a}
+.t-verde{--a:#2e8057;--b:#175236;--fa:#3f9a6c;--fb:#236e49;--s1:#f3cf7a;--s2:#c98f2b;--st:#123b27;--tono:#1f6e47}
+.t-oro{--a:#e8b246;--b:#bd8420;--fa:#f4cb6a;--fb:#cf9a31;--s1:#d9363a;--s2:#9c1c24;--st:#fff4dc;--tono:#a6711a}
+.t-petroleo{--a:#23788a;--b:#12495a;--fa:#329aa6;--fb:#1b6577;--s1:#f3cf7a;--s2:#c98f2b;--st:#0d3340;--tono:#1b6577}
+.t-naranja{--a:#e0742f;--b:#b04d17;--fa:#ee8d4a;--fb:#c85d21;--s1:#fbe6b0;--s2:#e2b25a;--st:#6a2a0a;--tono:#c25a1f}
+.t-crema{--a:#f6e8cc;--b:#e0c997;--fa:#2f8a5e;--fb:#1d6544;--s1:#d9363a;--s2:#9c1c24;--st:#fff4dc;--tono:#b3202a}
+.t-marino{--a:#2c4f94;--b:#162c5c;--fa:#3f65b0;--fb:#233f80;--s1:#f3cf7a;--s2:#c98f2b;--st:#14224a;--tono:#2a4a8a}
+
+/* puerta 25: ancha y especial */
+.rejilla li.final{width:100%;transform:none;margin-top:8px}
+.final .puerta{border:2px solid var(--champan);box-shadow:0 0 0 3px rgba(236,208,154,.25),0 10px 28px rgba(0,0,0,.45)}
+.final .sello{font-size:clamp(20px,5vw,34px)}
+footer{text-align:center;margin-top:36px;font-style:italic;color:var(--luz);font-size:1em}
+
+/* ---------- Carta (ventana al abrir) ---------- */
+dialog{
+  border:none;padding:0;background:none;color:var(--tinta);
+  width:min(92vw,460px);max-height:90vh;
+  overflow:auto;
+}
+dialog::backdrop{background:rgba(8,20,16,.82)}
+.carta{
+  background:var(--papel);
+  border-radius:4px;
+  padding:34px 28px 26px;
+  text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 0 0 6px var(--papel),inset 0 0 0 7px rgba(179,32,42,.28);
+  border-top:6px solid var(--tono,var(--rojo));
+  animation:abrir .45s ease;
+}
+@keyframes abrir{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+.carta h2{font-family:"Pinyon Script",cursive;font-weight:400;font-size:46px;margin:0 0 12px;color:var(--tono,var(--rojo))}
+.carta img{max-width:100%;max-height:44vh;border-radius:3px;margin:0 0 16px;border:6px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.carta p{margin:0;font-size:1.25em;line-height:1.5;max-width:34ch;margin-inline:auto}
+.carta .firma{margin-top:18px;font-style:italic;color:var(--tono,var(--rojo))}
+.cerrar{
+  margin-top:22px;font:inherit;font-size:1em;cursor:pointer;
+  background:var(--tono,var(--rojo));color:#fff;border:none;border-radius:999px;padding:9px 26px;
+}
+.cerrar:focus-visible{outline:3px solid var(--champan);outline-offset:3px}
+.carta video,.carta audio,.carta iframe{display:block;width:100%;border-radius:3px;margin:0 0 16px}
+.carta iframe{aspect-ratio:16/9;border:0}
+.cupon{margin:16px auto 0;padding:14px 18px;border:2px dashed var(--tono,var(--rojo));border-radius:6px;font-size:1.2em;max-width:30ch}
+.enlace{display:inline-block;margin-top:14px;color:var(--tono,var(--rojo));font-weight:600}
+
+/* ---------- Puerta de entrada ---------- */
+body.cerrado main{display:none}
+body:not(.cerrado) .entrada{display:none}
+.entrada{position:relative;z-index:2;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;transition:opacity .6s ease .8s}
+.entrada.abriendo{opacity:0}
+.marco{text-align:center;perspective:900px;max-width:360px}
+.umbral{position:relative;width:min(70vw,250px);aspect-ratio:3/4.4;margin:0 auto 22px;border-radius:125px 125px 6px 6px;background:radial-gradient(circle at 50% 65%,#fff1c9,#e9b86f 55%,#8c1620)}
+.puerta-grande{position:absolute;inset:0;border:3px solid var(--champan);border-radius:125px 125px 6px 6px;background:linear-gradient(160deg,#b02a30,#5e1218);box-shadow:0 0 40px rgba(240,194,122,.3),inset 0 0 30px rgba(0,0,0,.4);transform-origin:left center;transition:transform 1.1s ease}
+.puerta-grande::before{content:"";position:absolute;inset:16% 14% 10%;border:1px solid rgba(236,208,154,.45);border-radius:80px 80px 4px 4px}
+.puerta-grande::after{content:"";position:absolute;right:12%;top:56%;width:14px;height:14px;border-radius:50%;background:var(--champan);box-shadow:0 0 10px rgba(236,208,154,.7)}
+.entrada.abriendo .puerta-grande{transform:rotateY(-75deg)}
+.entrada h2{font-family:"Pinyon Script",cursive;font-weight:400;font-size:clamp(40px,11vw,56px);margin:0;color:var(--champan)}
+.entrada p{margin:6px 0 16px;font-style:italic;color:var(--luz);font-size:1.1em}
+.entrada input{display:block;width:100%;font:inherit;font-size:1.15em;text-align:center;color:var(--papel);background:rgba(255,255,255,.08);border:1px solid var(--champan);border-radius:999px;padding:11px 18px;margin-bottom:14px}
+.entrada input:focus-visible{outline:3px solid var(--champan);outline-offset:2px}
+.entrada .cerrar{background:var(--rojo)}
+.entrada p.error{min-height:1.4em;margin:12px 0 0;color:var(--champan)}
+.vacio{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.musica{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid var(--champan);background:rgba(12,35,28,.75);color:var(--champan);font-size:18px;cursor:pointer}
+.musica:focus-visible{outline:3px solid var(--champan);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){
+  .petalos{display:none}
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body class="cerrado">
+<div class="petalos" id="petalos" aria-hidden="true"></div>
+<button class="musica" id="btnMusica" type="button" aria-label="Activar o silenciar la música" aria-pressed="false">🔇</button>
+<section class="entrada" id="entrada">
+  <div class="marco">
+    <div class="umbral"><div class="puerta-grande" id="puertaGrande"></div></div>
+    <h2 id="entradaTitulo"></h2>
+    <p id="entradaPista"></p>
+    <form id="formClave" autocomplete="off">
+      <label class="vacio" for="clave">Frase secreta</label>
+      <input id="clave" type="text" placeholder="Escribe la frase" autocapitalize="none" autocorrect="off">
+      <button class="cerrar" type="submit">Abrir la puerta</button>
+    </form>
+    <p class="error" id="entradaError" aria-live="polite"></p>
+  </div>
+</section>
+<main>
+  <header>
+    <h1>Calendario de adviento</h1>
+    <p class="para" id="para"></p>
+    <p class="hoy" id="estado" aria-live="polite"></p>
+  </header>
+  <ol class="rejilla" id="rejilla"></ol>
+  <footer id="pie"></footer>
+</main>
+
+<dialog id="carta" aria-labelledby="cartaTitulo">
+  <div class="carta">
+    <h2 id="cartaTitulo"></h2>
+    <div id="cartaMedia"></div>
+    <p id="cartaTexto"></p>
+    <div class="cupon" id="cartaCupon" hidden></div>
+    <a class="enlace" id="cartaEnlace" target="_blank" rel="noopener" hidden></a>
+    <p class="firma" id="cartaFirma"></p>
+    <button class="cerrar" id="cerrar" type="button">Guardar en el corazón</button>
+  </div>
+</dialog>
+
+<script>
+/* ============ PERSONALIZA AQUÍ ============ */
+const CONFIG = {
+  para: "Mi amor",          // su nombre o cómo le dices
+  de:   "Tu nombre",        // tu nombre
+  pie:  "Hecho con cariño, día a día, solo para ti.",
+  bienvenida: "Te espera Honey",
+  musica: "audios/musica.mp3",        // música de fondo (en bucle)
+  saludo: "audios/hola-hermosa.mp3",  // tu voz al abrir la puerta,
+  pista: "Escribe la frase que siempre te digo.",
+  claves: ["mi hermosa"]   // frases aceptadas (no importan mayúsculas ni tildes)
+};
+
+// Un mensaje por día (25). Cámbialos por los tuyos.
+const MENSAJES = [
+  "Hoy empieza nuestra cuenta regresiva. Cada día de diciembre es una excusa para pensar en ti.",
+  "Me gusta cómo haces que los días normales se sientan especiales.",
+  "Tu risa es mi sonido favorito de todo el año.",
+  "Hoy toca chocolate caliente. Yo invito, tú eliges la taza.",
+  "Gracias por quedarte en los días difíciles. Se nota más de lo que crees.",
+  "Cupón: una noche de película, tú eliges y yo no me quejo.",
+  "Si pudiera guardar un momento contigo en una cajita, sería cualquiera en que te ríes.",
+  "Contigo, hasta esperar se siente bonito.",
+  "Hoy te escribo para recordarte que eres increíble.",
+  "Cupón: un abrazo largo, sin prisa y sin celular.",
+  "Hay lugares que quiero conocer contigo. Empecemos a hacer la lista.",
+  "Me encanta quién soy cuando estoy contigo.",
+  "Mitad de camino. Y yo todavía con ganas de más días a tu lado.",
+  "Cupón: yo cocino hoy. (El resultado no está garantizado, el cariño sí.)",
+  "Tus detalles pequeños son los que más me enamoran.",
+  "Pensé en ti en cada luz de la calle esta semana.",
+  "Gracias por ser mi calma y también mi aventura.",
+  "Cupón: un paseo juntos, el que tú quieras.",
+  "Eres mi persona favorita para contarle todo.",
+  "Falta poco para Navidad, y mucho para todo lo que quiero vivir contigo.",
+  "Hoy te regalo una promesa: seguir eligiéndote.",
+  "Cupón: un masaje y cero reclamos.",
+  "Si el año tuvo cosas buenas, casi todas tienen tu nombre.",
+  "Mañana es Nochebuena. Hoy solo quería decirte: te quiero mucho.",
+  "Feliz Navidad, mi amor. Tú eres mi mejor regalo, hoy y siempre."
+];
+
+// Contenido especial por día (todo opcional, se puede combinar):
+//   texto   -> reemplaza el mensaje del día
+//   foto    -> "fotos/05.jpg"
+//   video   -> "videos/10.mp4"     (archivo liviano)
+//   youtube -> "ID_DEL_VIDEO"      (video "no listado" de YouTube)
+//   audio   -> "audios/07.mp3"     (tu voz)
+//   regalo  -> "Vale por una cena ..." (cupón)
+//   enlace / enlaceTexto -> playlist, mapa, lo que quieras
+const CONTENIDO = {
+  // 3:  { foto: "fotos/03.jpg" },
+  // 7:  { audio: "audios/07.mp3", texto: "Dale play y cierra los ojos." },
+  // 10: { video: "videos/10.mp4" },
+  // 14: { regalo: "Vale por una cena donde tú elijas." },
+  // 18: { enlace: "https://...", enlaceTexto: "Nuestra playlist" },
+};
+
+// Aspecto de cada puerta: [ancho en %, proporción, giro en grados, desplazamiento vertical en px, color]
+// Cambia estos números si quieres otro desorden o otros colores.
+// Colores: rojo, verde, oro, petroleo, naranja, crema, marino
+const FORMAS = [
+  [37, "5/4", -2.5,   0, "rojo"],
+  [22, "3/4",  3,    12, "crema"],
+  [29, "1/1", -1.5,  -8, "verde"],
+  [24, "4/5",  2.5,  10, "oro"],
+  [33, "3/2", -3,    -6, "marino"],
+  [21, "3/4",  2,    14, "naranja"],
+  [27, "1/1", -2,   -10, "rojo"],
+  [36, "4/3",  1.5,   6, "petroleo"],
+  [23, "4/5", -3,    10, "crema"],
+  [30, "5/4",  2.5,  -8, "verde"],
+  [25, "1/1", -1.5,  12, "oro"],
+  [35, "3/2",  1.5,  -4, "rojo"],
+  [22, "3/4", -2.5,   8, "marino"],
+  [28, "1/1",  3,   -10, "naranja"],
+  [31, "4/3", -2,     6, "crema"],
+  [24, "4/5",  2,    -6, "petroleo"],
+  [38, "3/2", -1.5,   8, "rojo"],
+  [21, "3/4",  3,   -12, "verde"],
+  [27, "1/1", -2.5,  10, "oro"],
+  [34, "5/4",  2,    -4, "marino"],
+  [23, "4/5", -2,    12, "naranja"],
+  [30, "4/3",  2.5,  -8, "crema"],
+  [26, "1/1", -3,     6, "petroleo"],
+  [35, "3/2",  1.5,  -6, "verde"],
+  [100, "16/6", 0,    0, "rojo"]   // día 25: ancho y especial
+];
+/* ========================================= */
+
+const rejilla = document.getElementById("rejilla");
+const estado  = document.getElementById("estado");
+const dlg     = document.getElementById("carta");
+
+document.getElementById("para").textContent = "para " + CONFIG.para;
+document.getElementById("pie").textContent  = CONFIG.pie;
+
+function diaActual(){
+  if (location.search.includes("probar")) return 25;
+  const f = new Date(), m = f.getMonth();
+  if (m === 0) return 25;          // enero: todo abierto
+  if (m < 11)  return 0;           // antes de diciembre
+  return Math.min(f.getDate(), 25);
+}
+const hoy = diaActual();
+
+let abiertas = [];
+try { abiertas = JSON.parse(localStorage.getItem("adviento-abiertas") || "[]"); } catch(e){}
+function guardar(){ try { localStorage.setItem("adviento-abiertas", JSON.stringify(abiertas)); } catch(e){} }
+
+estado.textContent = hoy === 0
+  ? "Las puertas se abren desde el 1 de diciembre."
+  : hoy >= 25 ? "Ya están todas las puertas abiertas."
+  : "Hoy se abre la puerta " + hoy + ".";
+
+for (let i = 1; i <= 25; i++){
+  const f = FORMAS[i - 1];
+  const li = document.createElement("li");
+  if (i === 25) li.className = "final";
+  li.style.setProperty("--w", f[0] + "%");
+  li.style.setProperty("--ar", f[1]);
+  li.style.setProperty("--r", f[2] + "deg");
+  li.style.setProperty("--y", f[3] + "px");
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "puerta t-" + f[4]
+    + (f[1] === "3/4" || f[1] === "4/5" ? " arco" : "")
+    + (i === hoy ? " hoy-es" : "")
+    + (abiertas.includes(i) ? " abierta" : "");
+  b.setAttribute("aria-label", "Puerta " + i);
+  if (i > hoy) b.setAttribute("aria-disabled", "true");
+  b.innerHTML = '<span class="sello">' + (abiertas.includes(i) ? "♥" : i) + '</span>';
+  b.addEventListener("click", () => abrir(i, b));
+  li.appendChild(b);
+  rejilla.appendChild(li);
+}
+
+function abrir(i, b){
+  if (i > hoy){
+    estado.textContent = "La puerta " + i + " se abre el " + i + " de diciembre. Un poquito de paciencia.";
+    b.classList.remove("sacudir"); void b.offsetWidth; b.classList.add("sacudir");
+    return;
+  }
+  if (!abiertas.includes(i)){
+    abiertas.push(i); guardar();
+    b.classList.add("abierta");
+    b.querySelector(".sello").textContent = "♥";
+  }
+  // la carta toma el color de su puerta
+  dlg.style.setProperty("--tono", getComputedStyle(b).getPropertyValue("--tono").trim() || "#b3202a");
+  document.getElementById("cartaTitulo").textContent = i === 25 ? "Feliz Navidad" : "Día " + i;
+  const c = CONTENIDO[i] || {};
+  document.getElementById("cartaTexto").textContent = c.texto || MENSAJES[i - 1] || "";
+  document.getElementById("cartaFirma").textContent = "Con amor, " + CONFIG.de;
+  const media = document.getElementById("cartaMedia");
+  media.textContent = "";
+  const poner = (tag, attrs) => { media.appendChild(Object.assign(document.createElement(tag), attrs)); };
+  if (c.foto)    poner("img",   {src:c.foto, alt:"Una foto de nosotros"});
+  if (c.video)   poner("video", {src:c.video, controls:true, playsInline:true, preload:"metadata"});
+  if (c.youtube) poner("iframe",{src:"https://www.youtube.com/embed/" + c.youtube, allow:"fullscreen; picture-in-picture", title:"Video para ti"});
+  if (c.audio)   poner("audio", {src:c.audio, controls:true, preload:"metadata"});
+  const cup = document.getElementById("cartaCupon");
+  cup.hidden = !c.regalo; cup.textContent = c.regalo || "";
+  const en = document.getElementById("cartaEnlace");
+  en.hidden = !c.enlace;
+  if (c.enlace){ en.href = c.enlace; en.textContent = c.enlaceTexto || "Abrir"; }
+  dlg.showModal();
+}
+document.getElementById("cerrar").addEventListener("click", () => dlg.close());
+dlg.addEventListener("close", () => { document.getElementById("cartaMedia").textContent = ""; });
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+/* música y voz */
+const musica = new Audio(CONFIG.musica);
+musica.loop = true; musica.volume = 0.5;
+const voz = new Audio(CONFIG.saludo);
+const btnM = document.getElementById("btnMusica");
+let apagada = false;
+const marcar = () => { btnM.textContent = musica.paused ? "🔇" : "🔊"; btnM.setAttribute("aria-pressed", String(!musica.paused)); };
+function sonar(){ if (apagada || !musica.paused) return; musica.play().then(marcar).catch(() => {}); }
+sonar(); // intenta sonar al cargar; casi todos los navegadores lo bloquean hasta el primer toque
+["pointerdown", "keydown", "touchstart"].forEach(ev => addEventListener(ev, e => {
+  if (!(e.target.closest && e.target.closest("#btnMusica"))) sonar();
+}, {passive:true}));
+btnM.addEventListener("click", () => {
+  if (musica.paused){ apagada = false; musica.play().then(marcar).catch(() => {}); }
+  else { apagada = true; musica.pause(); marcar(); }
+});
+voz.addEventListener("play", () => { musica.volume = 0.12; });
+["ended", "pause"].forEach(ev => voz.addEventListener(ev, () => { musica.volume = 0.5; }));
+
+/* puerta de entrada */
+const limpiar = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const entrada = document.getElementById("entrada");
+document.getElementById("entradaTitulo").textContent = CONFIG.bienvenida;
+document.getElementById("entradaPista").textContent = CONFIG.pista;
+let yaEntro = false;
+try { yaEntro = localStorage.getItem("adviento-entro") === "1"; } catch(e){}
+if (yaEntro || location.search.includes("probar")) document.body.classList.remove("cerrado");
+document.getElementById("formClave").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = limpiar(document.getElementById("clave").value);
+  const puerta = document.getElementById("puertaGrande");
+  if (CONFIG.claves.some(k => limpiar(k) === v)){
+    try { localStorage.setItem("adviento-entro", "1"); } catch(_){}
+    sonar(); voz.currentTime = 0; voz.play().catch(() => {});
+    document.getElementById("entradaError").textContent = "";
+    entrada.classList.add("abriendo");
+    setTimeout(() => document.body.classList.remove("cerrado"), 1500);
+  } else {
+    document.getElementById("entradaError").textContent = "Casi… piensa en cómo te llamo cuando te veo.";
+    puerta.classList.remove("sacudir"); void puerta.offsetWidth; puerta.classList.add("sacudir");
+  }
+});
+
+/* destellos dorados y copos cayendo */
+const cont = document.getElementById("petalos");
+const coloresCopo = ["#fbf1de", "#f0c27a", "#ecd09a", "#fbf1de"];
+for (let n = 0; n < 24; n++){
+  const s = document.createElement("span");
+  const t = 4 + Math.random() * 6;
+  s.style.width = s.style.height = t + "px";
+  s.style.background = coloresCopo[n % coloresCopo.length];
+  s.style.left = Math.random() * 100 + "%";
+  s.style.animationDuration = (11 + Math.random() * 12) + "s";
+  s.style.animationDelay = (-Math.random() * 20) + "s";
+  cont.appendChild(s);
+}
+</script>
+</body>
+</html>
