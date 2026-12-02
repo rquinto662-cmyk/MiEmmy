@@ -165,9 +165,6 @@ dialog::backdrop{background:rgba(8,20,16,.82)}
 .cupon{margin:16px auto 0;padding:14px 18px;border:2px dashed var(--tono,var(--rojo));border-radius:6px;font-size:1.2em;max-width:30ch}
 .enlace{display:inline-block;margin-top:14px;color:var(--tono,var(--rojo));font-weight:600}
 
-.vale{margin:16px auto 0;max-width:34ch}
-.vale textarea{width:100%;font:inherit;font-size:1.05em;color:var(--tinta);background:#fff;border:2px solid var(--tono,var(--rojo));border-radius:6px;padding:10px;resize:vertical}
-.vale textarea:focus-visible{outline:3px solid var(--champan);outline-offset:2px}
 /* ---------- Puerta de entrada ---------- */
 body.cerrado main{display:none}
 body:not(.cerrado) .entrada{display:none}
@@ -226,7 +223,6 @@ body:not(.cerrado) .entrada{display:none}
     <div id="cartaMedia"></div>
     <p id="cartaTexto"></p>
     <div class="cupon" id="cartaCupon" hidden></div>
-    <div class="vale" id="cartaVale" hidden></div>
     <a class="enlace" id="cartaEnlace" target="_blank" rel="noopener" hidden></a>
     <p class="firma" id="cartaFirma"></p>
     <button class="cerrar" id="cerrar" type="button">Guardar en el corazón</button>
@@ -236,12 +232,12 @@ body:not(.cerrado) .entrada{display:none}
 <script>
 /* ============ PERSONALIZA AQUÍ ============ */
 const CONFIG = {
-  para: "Mi hermosa, Mi Emmy",          // su nombre o cómo le dices
-  de:   "Ronald",        // tu nombre
+  para: "Mi amor",          // su nombre o cómo le dices
+  de:   "Tu nombre",        // tu nombre
   pie:  "Hecho con cariño, día a día, solo para ti.",
   bienvenida: "Te espera Honey",
   musica: "audios/musica.mp3",        // música de fondo (en bucle)
-  saludo: "audios/hola-hermosa.mp4",  // tu voz al abrir la puerta,
+  saludo: "audios/hola-hermosa.mp3",  // tu voz al abrir la puerta,
   pista: "Escribe la frase que siempre te digo.",
   claves: ["mi hermosa"]   // frases aceptadas (no importan mayúsculas ni tildes)
 };
@@ -271,7 +267,7 @@ const MENSAJES = [
   "Hoy te regalo una promesa: seguir eligiéndote.",
   "Cupón: un masaje y cero reclamos.",
   "Si el año tuvo cosas buenas, casi todas tienen tu nombre.",
-  "Hoy es Nochebuena y hoy cumplimos un año. Gracias por cada día de este año. Te amo, mi Emmy.",
+  "Mañana es Nochebuena. Hoy solo quería decirte: te quiero mucho.",
   "Feliz Navidad, mi amor. Tú eres mi mejor regalo, hoy y siempre."
 ];
 
@@ -284,30 +280,11 @@ const MENSAJES = [
 //   regalo  -> "Vale por una cena ..." (cupón)
 //   enlace / enlaceTexto -> playlist, mapa, lo que quieras
 const CONTENIDO = {
-  1: {
-    cartaPrimero: true,
-    foto: "fotos/01.jpg",
-    audio: "audios/01.mp3",
-    autoplay: true,
-    texto: "Mi Emmy, hoy empieza diciembre, nuestro mes. El mes de la Navidad y también el mes en que cumplimos un año juntos. Hace un año no imaginaba cuánto iba a cambiar todo contigo. Durante estos días vas a abrir una puerta por día, y detrás de cada una hay un pedacito de lo que siento por ti. Empieza la cuenta regresiva hacia nuestro primer año. Te amo."
-  },
-  2: {
-    audio: "audios/02.mp3",
-    texto: "Dale play y cierra los ojos."
-  },
-  3: {
-    regalo: "VALE POR UN DESEO: lo que tú quieras, escríbelo aquí abajo y yo lo cumplo.",
-    vale: { whatsapp: "591XXXXXXXX" },   // <-- pon tu número con código de país, sin el +
-    texto: "Hoy mandas tú, mi amor."
-  },
-  4: {
-    video: "videos/04.mp4",
-    texto: "Mira ese collage: dos personas guapísimas, y una de ellas (yo) con muchísima suerte. Te amo con todo, pero ojo: eres MÍA, y si alguien te mira de más, aquí hay un novio celoso listo para ponerse serio. 😤❤️ Hoy y siempre, la dueña de mi corazón eres tú."
-  },
-  5: {
-    video: "videos/05.mp4",
-    texto: "Hoy no te escribo, te hablo. Gracias por quedarte en los días difíciles. Se nota más de lo que crees. Dale play."
-  },
+  // 3:  { foto: "fotos/03.jpg" },
+  // 7:  { audio: "audios/07.mp3", texto: "Dale play y cierra los ojos." },
+  // 10: { video: "videos/10.mp4" },
+  // 14: { regalo: "Vale por una cena donde tú elijas." },
+  // 18: { enlace: "https://...", enlaceTexto: "Nuestra playlist" },
 };
 
 // Aspecto de cada puerta: [ancho en %, proporción, giro en grados, desplazamiento vertical en px, color]
@@ -404,56 +381,24 @@ function abrir(i, b){
   dlg.style.setProperty("--tono", getComputedStyle(b).getPropertyValue("--tono").trim() || "#b3202a");
   document.getElementById("cartaTitulo").textContent = i === 25 ? "Feliz Navidad" : "Día " + i;
   const c = CONTENIDO[i] || {};
-  const txt = document.getElementById("cartaTexto");
-  txt.textContent = c.texto || MENSAJES[i - 1] || "";
+  document.getElementById("cartaTexto").textContent = c.texto || MENSAJES[i - 1] || "";
   document.getElementById("cartaFirma").textContent = "Con amor, " + CONFIG.de;
   const media = document.getElementById("cartaMedia");
   media.textContent = "";
-  // orden: por defecto media y luego texto; con cartaPrimero, el texto va arriba
-  if (c.cartaPrimero) media.before(txt); else media.after(txt);
-  const poner = (tag, attrs) => { const el = Object.assign(document.createElement(tag), attrs); media.appendChild(el); return el; };
-  // mientras suena un audio o video, la música de fondo se pausa y luego vuelve
-  const pausarMusica = el => {
-    el.addEventListener("play", () => { musica.pause(); marcar(); });
-    ["ended", "pause"].forEach(ev => el.addEventListener(ev, () => sonar()));
-  };
+  const poner = (tag, attrs) => { media.appendChild(Object.assign(document.createElement(tag), attrs)); };
   if (c.foto)    poner("img",   {src:c.foto, alt:"Una foto de nosotros"});
-  if (c.video)   pausarMusica(poner("video", {src:c.video, controls:true, playsInline:true, preload:"metadata"}));
+  if (c.video)   poner("video", {src:c.video, controls:true, playsInline:true, preload:"metadata"});
   if (c.youtube) poner("iframe",{src:"https://www.youtube.com/embed/" + c.youtube, allow:"fullscreen; picture-in-picture", title:"Video para ti"});
-  if (c.audio){
-    const a = poner("audio", {src:c.audio, controls:true, preload:"metadata"});
-    pausarMusica(a);
-    if (c.autoplay) a.play().catch(() => {});
-  }
+  if (c.audio)   poner("audio", {src:c.audio, controls:true, preload:"metadata"});
   const cup = document.getElementById("cartaCupon");
   cup.hidden = !c.regalo; cup.textContent = c.regalo || "";
   const en = document.getElementById("cartaEnlace");
   en.hidden = !c.enlace;
   if (c.enlace){ en.href = c.enlace; en.textContent = c.enlaceTexto || "Abrir"; }
-  // vale con deseo: ella escribe y se abre WhatsApp con el mensaje listo para ti
-  const vale = document.getElementById("cartaVale");
-  vale.textContent = ""; vale.hidden = !c.vale;
-  if (c.vale){
-    const t = document.createElement("textarea");
-    t.rows = 3; t.placeholder = "Escribe aquí lo que quieres..."; t.setAttribute("aria-label", "Tu deseo");
-    const bt = document.createElement("button");
-    bt.type = "button"; bt.className = "cerrar"; bt.textContent = "Enviarle mi deseo a " + CONFIG.de;
-    bt.addEventListener("click", () => {
-      const d = t.value.trim();
-      if (!d){ t.focus(); return; }
-      const msg = "Mi vale del día " + i + " 💌 Quiero: " + d;
-      window.open("https://wa.me/" + c.vale.whatsapp + "?text=" + encodeURIComponent(msg), "_blank");
-    });
-    vale.append(t, bt);
-  }
   dlg.showModal();
 }
 document.getElementById("cerrar").addEventListener("click", () => dlg.close());
-dlg.addEventListener("close", () => {
-  document.getElementById("cartaMedia").textContent = "";
-  document.getElementById("cartaVale").textContent = "";
-  sonar();
-});
+dlg.addEventListener("close", () => { document.getElementById("cartaMedia").textContent = ""; });
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
 /* música y voz */
@@ -463,22 +408,13 @@ const voz = new Audio(CONFIG.saludo);
 const btnM = document.getElementById("btnMusica");
 let apagada = false;
 const marcar = () => { btnM.textContent = musica.paused ? "🔇" : "🔊"; btnM.setAttribute("aria-pressed", String(!musica.paused)); };
-// Si el navegador solo está esperando el primer toque es normal (NotAllowedError); cualquier otro error es archivo/ruta.
-const avisar = err => {
-  if (err && err.name === "NotAllowedError") return;
-  console.warn("Música:", err);
-  if (location.search.includes("probar")) estado.textContent = "⚠ No se pudo reproducir " + CONFIG.musica + ". Revisa que el nombre y la carpeta coincidan exactamente.";
-};
-musica.addEventListener("error", () => avisar(new Error("el archivo no carga")));
-function sonar(){ if (apagada || !musica.paused) return; musica.play().then(marcar).catch(avisar); }
+function sonar(){ if (apagada || !musica.paused) return; musica.play().then(marcar).catch(() => {}); }
 sonar(); // intenta sonar al cargar; casi todos los navegadores lo bloquean hasta el primer toque
-// Los navegadores solo dejan sonar el audio tras un gesto "real" del usuario:
-// toque que termina (touchend/pointerup), clic o tecla. pointerdown/touchstart NO cuentan en el celular.
-["pointerup", "touchend", "click", "keydown"].forEach(ev => addEventListener(ev, e => {
+["pointerdown", "keydown", "touchstart"].forEach(ev => addEventListener(ev, e => {
   if (!(e.target.closest && e.target.closest("#btnMusica"))) sonar();
 }, {passive:true}));
 btnM.addEventListener("click", () => {
-  if (musica.paused){ apagada = false; musica.play().then(marcar).catch(avisar); }
+  if (musica.paused){ apagada = false; musica.play().then(marcar).catch(() => {}); }
   else { apagada = true; musica.pause(); marcar(); }
 });
 voz.addEventListener("play", () => { musica.volume = 0.12; });
@@ -489,16 +425,15 @@ const limpiar = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").re
 const entrada = document.getElementById("entrada");
 document.getElementById("entradaTitulo").textContent = CONFIG.bienvenida;
 document.getElementById("entradaPista").textContent = CONFIG.pista;
-// La frase secreta se pide SIEMPRE al abrir la página (ya no se recuerda que entraste).
-// Solo con ?probar al final de la dirección se salta, para que tú puedas revisar.
-if (location.search.includes("probar")) document.body.classList.remove("cerrado");
-// Si el navegador restaura la página al volver atrás, la recarga para pedir la frase de nuevo.
-addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+let yaEntro = false;
+try { yaEntro = localStorage.getItem("adviento-entro") === "1"; } catch(e){}
+if (yaEntro || location.search.includes("probar")) document.body.classList.remove("cerrado");
 document.getElementById("formClave").addEventListener("submit", e => {
   e.preventDefault();
   const v = limpiar(document.getElementById("clave").value);
   const puerta = document.getElementById("puertaGrande");
   if (CONFIG.claves.some(k => limpiar(k) === v)){
+    try { localStorage.setItem("adviento-entro", "1"); } catch(_){}
     sonar(); voz.currentTime = 0; voz.play().catch(() => {});
     document.getElementById("entradaError").textContent = "";
     entrada.classList.add("abriendo");
