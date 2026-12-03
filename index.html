@@ -358,9 +358,14 @@ function diaActual(){
 }
 const hoy = diaActual();
 
+const modoPrueba = location.search.includes("probar");
 let abiertas = [];
-try { abiertas = JSON.parse(localStorage.getItem("adviento-abiertas") || "[]"); } catch(e){}
-function guardar(){ try { localStorage.setItem("adviento-abiertas", JSON.stringify(abiertas)); } catch(e){} }
+try {
+  // Con ?probar o ?reiniciar al final del link se borra lo "leído". En modo prueba nunca se guarda.
+  if (modoPrueba || location.search.includes("reiniciar")) localStorage.removeItem("adviento-abiertas");
+  else abiertas = JSON.parse(localStorage.getItem("adviento-abiertas") || "[]");
+} catch(e){}
+function guardar(){ if (modoPrueba) return; try { localStorage.setItem("adviento-abiertas", JSON.stringify(abiertas)); } catch(e){} }
 
 estado.textContent = hoy === 0
   ? "Las puertas se abren desde el 1 de diciembre."
@@ -414,8 +419,8 @@ function abrir(i, b){
   const poner = (tag, attrs) => { const el = Object.assign(document.createElement(tag), attrs); media.appendChild(el); return el; };
   // mientras suena un audio o video, la música de fondo se pausa y luego vuelve
   const pausarMusica = el => {
-    el.addEventListener("play", () => { musica.pause(); marcar(); });
-    ["ended", "pause"].forEach(ev => el.addEventListener(ev, () => sonar()));
+    el.addEventListener("play", () => { reproduciendo.add(el); musica.pause(); marcar(); });
+    ["ended", "pause"].forEach(ev => el.addEventListener(ev, () => { reproduciendo.delete(el); sonar(); }));
   };
   if (c.foto)    poner("img",   {src:c.foto, alt:"Una foto de nosotros"});
   if (c.video)   pausarMusica(poner("video", {src:c.video, controls:true, playsInline:true, preload:"metadata"}));
@@ -423,7 +428,10 @@ function abrir(i, b){
   if (c.audio){
     const a = poner("audio", {src:c.audio, controls:true, preload:"metadata"});
     pausarMusica(a);
-    if (c.autoplay) a.play().catch(() => {});
+    if (c.autoplay){
+      reproduciendo.add(a); musica.pause(); marcar();   // se pausa la música YA, antes de que el clic llegue a sonar()
+      a.play().catch(() => { reproduciendo.delete(a); sonar(); });
+    }
   }
   const cup = document.getElementById("cartaCupon");
   cup.hidden = !c.regalo; cup.textContent = c.regalo || "";
@@ -450,6 +458,8 @@ function abrir(i, b){
 }
 document.getElementById("cerrar").addEventListener("click", () => dlg.close());
 dlg.addEventListener("close", () => {
+  document.querySelectorAll("#cartaMedia audio, #cartaMedia video").forEach(m => m.pause());
+  reproduciendo.clear();
   document.getElementById("cartaMedia").textContent = "";
   document.getElementById("cartaVale").textContent = "";
   sonar();
@@ -462,6 +472,7 @@ musica.loop = true; musica.volume = 0.5;
 const voz = new Audio(CONFIG.saludo);
 const btnM = document.getElementById("btnMusica");
 let apagada = false;
+const reproduciendo = new Set();   // audios/videos de la carta que están sonando ahora
 const marcar = () => { btnM.textContent = musica.paused ? "🔇" : "🔊"; btnM.setAttribute("aria-pressed", String(!musica.paused)); };
 // Si el navegador solo está esperando el primer toque es normal (NotAllowedError); cualquier otro error es archivo/ruta.
 const avisar = err => {
@@ -470,7 +481,7 @@ const avisar = err => {
   if (location.search.includes("probar")) estado.textContent = "⚠ No se pudo reproducir " + CONFIG.musica + ". Revisa que el nombre y la carpeta coincidan exactamente.";
 };
 musica.addEventListener("error", () => avisar(new Error("el archivo no carga")));
-function sonar(){ if (apagada || !musica.paused) return; musica.play().then(marcar).catch(avisar); }
+function sonar(){ if (apagada || !musica.paused || reproduciendo.size) return; musica.play().then(marcar).catch(avisar); }
 sonar(); // intenta sonar al cargar; casi todos los navegadores lo bloquean hasta el primer toque
 // Los navegadores solo dejan sonar el audio tras un gesto "real" del usuario:
 // toque que termina (touchend/pointerup), clic o tecla. pointerdown/touchstart NO cuentan en el celular.
